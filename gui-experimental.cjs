@@ -104,6 +104,9 @@ exports.default = Plugin.define({
   setup(ctx) {
     if (ctx.app.platform !== 'desktop') return;
     const tls = ctx.main(Tls);
+    let lastFound = null;
+    let pollTimer = null;
+    let pollTries = 0;
 
     const findOpen = (root) => {
       const openRe = /open in default browser|open in browser|varsayılan tarayıcıda aç|in standardbrowser öffnen|ouvrir dans le navigateur|abrir en el navegador|apri nel browser|デフォルトのブラウザで開く|기본 브라우저에서 열기|在默认浏览器中打开|在預設瀏覽器中開啟|открыть в браузере по умолчанию|відкрити у браузері за замовчуванням/i;
@@ -112,14 +115,15 @@ exports.default = Plugin.define({
       ) || null;
     };
 
-    tls.on('found', ({ key, origin, fingerprint }) => {
-      let tries = 0;
+    tls.on('found', (found) => {
+      lastFound = found;
+      pollTries = 0;
       const add = () => {
         if (typeof document === 'undefined' || !document.body) return false;
         const code = Array.from(document.querySelectorAll('*')).find(
           n => n.childElementCount === 0 && (n.textContent || '').includes('ERR_CERT_AUTHORITY_INVALID'),
         );
-        if (!code) return false;
+        if (!code || !lastFound) return false;
 
         let card = code.parentElement;
         while (card && card.parentElement) {
@@ -145,36 +149,32 @@ exports.default = Plugin.define({
         btn.removeAttribute('id');
         btn.setAttribute('data-oc-tls-approve', '1');
         btn.textContent = ctx.t('tls.continue');
-        btn.title = `${origin}\nSHA-256: ${fingerprint}`;
+        btn.title = `${lastFound.origin}\nSHA-256: ${lastFound.fingerprint}`;
         btn.style.whiteSpace = 'normal';
         btn.style.maxWidth = '100%';
         btn.style.height = 'auto';
         btn.style.minHeight = `${Math.round(reload.getBoundingClientRect().height)}px`;
-        btn.onclick = () => { void tls.approve({ key }, { signal: ctx.signal }); };
+        btn.onclick = () => { void tls.approve({ key: lastFound.key }, { signal: ctx.signal }); };
 
-        const row = document.createElement('div');
-        row.style.cssText = 'display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;margin-top:12px;max-width:100%;min-width:0';
         const parent = reload.parentNode;
         if (!parent) return false;
-        const ref = reload.nextSibling;
-        row.appendChild(reload);
-        row.appendChild(btn);
-        parent.insertBefore(row, ref);
+        parent.insertBefore(btn, reload.nextSibling);
 
-        if (openEl && openEl.parentNode && row.parentNode) {
+        if (openEl && openEl.parentNode) {
           const sub = document.createElement('div');
           sub.style.cssText = 'margin-top:10px;font-size:12px;opacity:.75;text-align:center;flex-basis:100%;width:100%';
+          const openParent = openEl.parentNode;
+          const openRef = openEl.nextSibling;
           sub.appendChild(openEl);
-          row.parentNode.insertBefore(sub, row.nextSibling);
+          openParent.insertBefore(sub, openRef);
         }
         return true;
       };
       const tick = () => {
         try { add(); } catch { /* host re-rendered mid-insert; retry next poll */ }
-        if (tries++ > 120) { clearInterval(timer); return; }
+        if (pollTries++ > 120) { clearInterval(pollTimer); pollTimer = null; }
       };
-      const timer = setInterval(tick, 250);
-      tick();
+      if (!pollTimer) { pollTimer = setInterval(tick, 250); tick(); }
     });
   },
   main(ctx) {
