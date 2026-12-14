@@ -1,4 +1,4 @@
-# opencode-desktop-cert-continue
+# OpenCode Desktop Cert Continue
 
 OpenCode Desktop GUI plugin. Adds an inline **Accept the risk and continue** button to the certificate error card, cloned from the reload button.
 
