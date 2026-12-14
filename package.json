@@ -13,6 +13,9 @@
     "url": "https://github.com/babico/opencode-desktop-cert-continue/issues"
   },
   "type": "commonjs",
+  "scripts": {
+    "test:server": "node test/server.cjs"
+  },
   "files": [
     "gui-experimental.cjs",
     "assets"
