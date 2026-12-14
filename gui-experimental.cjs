@@ -155,12 +155,13 @@ exports.default = Plugin.define({
         const row = document.createElement('div');
         row.style.cssText = 'display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;margin-top:12px;max-width:100%;min-width:0';
         const parent = reload.parentNode;
+        if (!parent) return false;
         const ref = reload.nextSibling;
         row.appendChild(reload);
         row.appendChild(btn);
         parent.insertBefore(row, ref);
 
-        if (openEl && openEl.parentNode) {
+        if (openEl && openEl.parentNode && row.parentNode) {
           const sub = document.createElement('div');
           sub.style.cssText = 'margin-top:10px;font-size:12px;opacity:.75;text-align:center';
           sub.appendChild(openEl);
@@ -169,13 +170,10 @@ exports.default = Plugin.define({
         return true;
       };
       const tick = () => {
-        try {
-          if (add() || tries++ > 50) return;
-        } catch {
-          return;
-        }
-        setTimeout(tick, 100);
+        try { add(); } catch { /* host re-rendered mid-insert; retry next poll */ }
+        if (tries++ > 120) { clearInterval(timer); return; }
       };
+      const timer = setInterval(tick, 250);
       tick();
     });
   },
