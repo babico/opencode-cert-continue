@@ -163,7 +163,7 @@ exports.default = Plugin.define({
 
         if (openEl && openEl.parentNode && row.parentNode) {
           const sub = document.createElement('div');
-          sub.style.cssText = 'margin-top:10px;font-size:12px;opacity:.75;text-align:center';
+          sub.style.cssText = 'margin-top:10px;font-size:12px;opacity:.75;text-align:center;flex-basis:100%;width:100%';
           sub.appendChild(openEl);
           row.parentNode.insertBefore(sub, row.nextSibling);
         }
@@ -192,6 +192,18 @@ exports.default = Plugin.define({
     };
 
     const provider = ctx.provide(Tls, { approve: ({ key }) => approve(key) });
+
+    // Re-emit pending offers: a window that subscribes late, or a card the
+    // host re-renders after the first insert attempt, must still get a button.
+    const sweep = setInterval(() => {
+      if (stopped) { clearInterval(sweep); return; }
+      for (const [key, info] of pending) {
+        if (info.contents.isDestroyed()) { pending.delete(key); continue; }
+        try {
+          provider.emit('found', { key, origin: new URL(info.url).origin, fingerprint: info.fingerprint });
+        } catch { /* renderer not ready yet; next sweep retries */ }
+      }
+    }, 3000);
 
     const listener = (event, contents, url, error, certificate, callback, isMainFrame) => {
       if (stopped || event.defaultPrevented || !contents || contents.isDestroyed()) return;
@@ -223,6 +235,7 @@ exports.default = Plugin.define({
     ctx.log.write('info', 'TLS inline plugin started');
     return () => {
       stopped = true;
+      clearInterval(sweep);
       app.removeListener('certificate-error', listener);
       provider.dispose();
       pending.clear();
