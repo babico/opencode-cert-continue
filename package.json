@@ -1,9 +1,12 @@
 {
-  "name": "opencode-desktop-cert-continue",
+  "name": "@babico/opencode-cert-continue",
   "version": "1.0.2",
-  "description": "Add an inline 'Accept the risk and continue' button to OpenCode Desktop's certificate error card.",
-  "author": "babico <hello@babico.name.tr>",
+  "description": "OpenCode Desktop GUI plugin that adds an inline 'Accept the risk and continue' button to the certificate error card.",
+  "author": "Müslüm Barış Korkmazer (babico)",
   "license": "WTFPL",
+  "publishConfig": {
+    "access": "public"
+  },
   "homepage": "https://github.com/babico/opencode-desktop-cert-continue#readme",
   "repository": {
     "type": "git",
@@ -14,15 +17,22 @@
   },
   "type": "commonjs",
   "scripts": {
+    "prepack": "node --check gui-experimental.cjs",
     "test:server": "node test/server.cjs"
   },
   "files": [
     "gui-experimental.cjs",
-    "assets"
+    "assets",
+    "README.md",
+    "README.tr.md",
+    "LICENSE"
   ],
   "keywords": [
     "opencode",
     "opencode-desktop",
+    "opencode-plugin",
+    "desktop-plugin",
+    "electron",
     "tls",
     "ssl",
     "certificate",
